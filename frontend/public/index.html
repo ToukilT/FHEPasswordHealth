@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta http-equiv="Cross-Origin-Opener-Policy" content="same-origin" />
+    <meta http-equiv="Cross-Origin-Embedder-Policy" content="require-corp" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>🔒 FHE Password Health</title>
+    <style>
+      :root {
+        --bg:#0b1020; --panel:rgba(255,255,255,.06); --stroke:rgba(255,255,255,.12);
+        --txt:#e9f0ff; --muted:rgba(233,240,255,.75); --good:#5cffb0; --bad:#ff6b6b;
+        --accent:#7ee8fa; --accent2:#80ffea; --radius:22px; --shadow:0 22px 60px rgba(0,0,0,.35);
+      }
+      *{margin:0;padding:0;box-sizing:border-box}
+      html,body{height:100%}
+      body{
+        font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,"Inter",sans-serif;
+        background:
+          radial-gradient(900px 700px at -10% -20%, rgba(126,232,250,.18), transparent 55%),
+          radial-gradient(900px 700px at 120% 20%, rgba(128,255,234,.14), transparent 60%),
+          radial-gradient(1200px 800px at 50% 120%, rgba(124,255,185,.10), transparent 60%),
+          var(--bg);
+        color:var(--txt); overflow-x:hidden;
+      }
+      .container{max-width:980px;margin:0 auto;padding:28px 16px 60px}
+      header{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;gap:12px}
+      .brand{display:flex;align-items:center;gap:12px}
+      .badge{padding:6px 10px;border-radius:999px;background:linear-gradient(90deg, rgba(126,232,250,.18), rgba(128,255,234,.18));border:1px solid var(--stroke);font-size:12px;color:var(--muted)}
+      h1{font-size:clamp(22px,3.6vw,30px);font-weight:900;letter-spacing:.2px}
+      .connect{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+      .pill{display:inline-flex;gap:8px;align-items:center;padding:8px 12px;border-radius:999px;border:1px solid var(--stroke);background:rgba(255,255,255,.06);font-size:12px;color:var(--muted);font-weight:700}
+      .btn{appearance:none;border:0;cursor:pointer;padding:13px 16px;border-radius:14px;color:#0b1020;font-weight:800;letter-spacing:.2px;transition:transform .16s ease, filter .16s ease;box-shadow:var(--shadow)}
+      .btn.primary{background:linear-gradient(135deg,#7ee8fa,#80ffea)}
+      .btn.secondary{background:linear-gradient(135deg,#ffd479,#ffe986)}
+      .btn.alt{background:linear-gradient(135deg,#8bffd0,#5cffb0)}
+      .btn:disabled{opacity:.55;cursor:not-allowed;filter:saturate(.6)}
+      .btn:not(:disabled):hover{transform:translateY(-2px);filter:brightness(1.02)}
+
+      .grid{display:grid;grid-template-columns:1fr;gap:18px}
+      @media (min-width:900px){.grid{grid-template-columns:1.1fr .9fr}}
+
+      .card{background:var(--panel);border:1px solid var(--stroke);border-radius:var(--radius);box-shadow:var(--shadow);backdrop-filter:blur(14px);padding:20px;position:relative;overflow:hidden}
+      .card h2{font-size:18px;font-weight:900;margin-bottom:14px;display:flex;gap:10px;align-items:center}
+      .dot{width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 30% 30%, #c2f7ff, #7ee8fa 60%, #39a9ff 100%);box-shadow:0 0 18px rgba(126,232,250,.8)}
+      .status{margin:10px 0 12px;padding:12px;border-radius:14px;border:1px dashed var(--stroke);color:var(--muted);font-weight:600;background:rgba(255,255,255,.04)}
+      .row{display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:12px}
+      @media (min-width:600px){.row.split{grid-template-columns:1fr 1fr}}
+      label{display:block;font-size:13px;color:var(--muted);margin-bottom:8px}
+      input[type="number"], input[type="password"], input[type="text"]{width:100%;padding:12px;border-radius:12px;border:1px solid var(--stroke);background:rgba(255,255,255,.05);color:var(--txt);font-size:16px;outline:none;transition:border-color .2s ease, box-shadow .2s ease}
+      input:focus{border-color:rgba(126,232,250,.7);box-shadow:0 0 0 3px rgba(126,232,250,.16)}
+      .checks{display:flex;gap:10px;flex-wrap:wrap}
+      .check{display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--stroke);border-radius:10px;background:rgba(255,255,255,.04);font-weight:700;color:var(--muted)}
+      .hint{font-size:12px;color:var(--muted)}
+      .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+      .result{margin-top:10px;padding:16px;border-radius:14px;border:1px solid var(--stroke);text-align:center;font-weight:900;font-size:18px;background:linear-gradient(180deg, rgba(123,255,202,.08), rgba(126,232,250,.06))}
+      .result.good{border-color:rgba(92,255,176,.5);background:linear-gradient(180deg, rgba(92,255,176,.12), rgba(92,255,176,.06));color:var(--good)}
+      .result.bad{border-color:rgba(255,107,107,.5);background:linear-gradient(180deg, rgba(255,107,107,.12), rgba(255,107,107,.06));color:var(--bad)}
+      .caps{display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:center}
+      .cap{padding:6px 9px;border-radius:999px;border:1px solid var(--stroke);background:rgba(255,255,255,.05);font-size:12px;font-weight:800;letter-spacing:.3px}
+      .loading{position:relative}
+      .loading::after{content:"";position:absolute;right:10px;top:50%;transform:translateY(-50%);width:18px;height:18px;border-radius:50%;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;animation:spin 1s linear infinite}
+      @keyframes spin{to{transform:translateY(-50%) rotate(1turn)}}
+      .small{font-size:12px;color:var(--muted)}
+      .mono{font-family:"Fira Code","Courier New",monospace}
+    .pwd-row{display:flex;gap:10px;align-items:center}
+      .pwd-row input[type="password"], .pwd-row input[type="text"]{flex:1}
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <div class="brand">
+          <div class="badge">ZAMA FHEVM</div>
+          <h1>FHE Password Health</h1>
+        </div>
+        <div class="connect">
+          <span id="netPill" class="pill">Network: <b>Sepolia</b></span>
+          <button id="connect" class="btn primary">🔗 Connect Wallet</button>
+        </div>
+      </header>
+
+      <section class="grid">
+        <!-- Left: Input & Check -->
+        <div class="card">
+          <h2><span class="dot"></span> Check Password (locally derive flags → encrypt → on-chain)</h2>
+          <div id="status" class="status">Waiting for connection…</div>
+
+          <div class="row">
+            <label>Password (local only, never leaves browser)</label>
+            <div class="pwd-row">
+            <input id="pwd" type="password" placeholder="Type to auto-compute length & classes (optional)" disabled />
+            <label class="check"><input id="showPwd" type="checkbox" disabled /> show</label>
+            </div>
+            <div class="small">We will only send <b>length</b> and <b>class flags</b> as ciphertexts. The password itself is never sent or stored.</div>
+          </div>
+
+          <div class="row split">
+            <div>
+              <label>Length (0..255)</label>
+              <input id="length" type="number" min="0" max="255" value="12" disabled />
+            </div>
+            <div>
+              <label>Classes</label>
+              <div class="checks">
+                <label class="check"><input id="cLower" type="checkbox" disabled /> lowercase</label>
+                <label class="check"><input id="cUpper" type="checkbox" disabled /> UPPERCASE</label>
+                <label class="check"><input id="cDigits" type="checkbox" disabled /> digits</label>
+                <label class="check"><input id="cSpecial" type="checkbox" disabled /> special</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button id="btnPrivate" class="btn secondary" disabled>🛡️ Check (Private)</button>
+            <button id="btnPublic" class="btn alt" disabled>🌐 Check (Public)</button>
+          </div>
+
+          <div id="result" class="result">–</div>
+          <div id="explain" class="small" style="margin-top:8px"></div>
+          <div id="handles" class="small mono" style="margin-top:10px"></div>
+        </div>
+
+        <!-- Right: Policy & Decoder -->
+        <div class="card">
+          <h2><span class="dot"></span> Policy & Decoder</h2>
+          <div class="row split">
+            <div>
+              <label>Policy → minLength</label>
+              <div id="polMin" class="pill mono">–</div>
+            </div>
+            <div>
+              <label>Required classes</label>
+              <div id="polReq" class="caps"></div>
+            </div>
+          </div>
+          <div class="row">
+            <label>Recommended classes</label>
+            <div id="polRec" class="caps"></div>
+          </div>
+          <div class="row">
+            <label>Legend</label>
+            <div class="caps">
+              <span class="cap">bit0 = lowercase</span>
+              <span class="cap">bit1 = UPPERCASE</span>
+              <span class="cap">bit2 = digits</span>
+              <span class="cap">bit3 = special</span>
+              <span class="cap">bit7 (advice) = increase length</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div style="margin-top:14px" class="small">Deployed contract: <span class="mono" id="ctrAddr">0x1bDaDD733e4e9E0E00FfB20311C42314fDCD255f</span></div>
+    </div>
+
+    <!-- Zama Relayer SDK (official) -->
+    <script type="module" crossorigin src="https://cdn.zama.ai/relayer-sdk-js/0.1.2/relayer-sdk-js.js"></script>
+    <!-- ethers v6 -->
+    <script type="module" crossorigin src="https://cdn.jsdelivr.net/npm/ethers@6.15.0/+esm"></script>
+
+    <script type="module">
+      import { BrowserProvider, Contract } from "https://cdn.jsdelivr.net/npm/ethers@6.15.0/+esm";
+      import { initSDK, createInstance, SepoliaConfig, generateKeypair } from "https://cdn.zama.ai/relayer-sdk-js/0.1.2/relayer-sdk-js.js";
+
+      // ---------- DOM helpers ----------
+      const $ = (id) => document.getElementById(id);
+      const [connectBtn, statusEl, pwdInput, showPwd, lenInput, lowerCb, upperCb, digitCb, specCb, btnPrivate, btnPublic, resultEl, explainEl, handlesEl, polMinEl, polReqEl, polRecEl] =
+        ["connect","status","pwd","showPwd","length","cLower","cUpper","cDigits","cSpecial","btnPrivate","btnPublic","result","explain","handles","polMin","polReq","polRec"].map($);
+
+      // ---------- Config ----------
+      const CONTRACT_ADDRESS = "0x1bDaDD733e4e9E0E00FfB20311C42314fDCD255f";
+      const KMS_ADDRESS      = "0x1364cBBf2cDF5032C47d8226a6f6FBD2AFCDacAC"; // Sepolia KMS
+      const RELAYER_URL      = "https://relayer.testnet.zama.cloud";
+      const GATEWAY_URL      = "https://gateway.sepolia.zama.ai/";
+      const SEPOLIA_HEX      = "0xaa36a7"; // 11155111
+      const SEPOLIA_BIG      = 11155111n;
+
+      // ---------- ABI ----------
+      let step = 0; const log = (...a)=>console.log(new Date().toLocaleTimeString(), '[FHEPWD]', ...a);
+
+      const abi = [
+        { inputs: [], name: "version", outputs: [{ type: "string" }], stateMutability: "pure", type: "function" },
+        { inputs: [], name: "getPolicy", outputs: [ { name: "minLength", type: "uint8" }, { name: "requiredMask", type: "uint8" }, { name: "recommendedMask", type: "uint8" } ], stateMutability: "view", type: "function" },
+        {
+          inputs: [ { name: "lengthExt", type: "bytes32" }, { name: "classesExt", type: "bytes32" }, { name: "proof", type: "bytes" } ],
+          name: "checkPrivate", outputs: [ { name: "okCt", type: "bytes32" }, { name: "missingRequiredCt", type: "bytes32" }, { name: "adviceMaskCt", type: "bytes32" } ], stateMutability: "nonpayable", type: "function"
+        },
+        {
+          inputs: [ { name: "lengthExt", type: "bytes32" }, { name: "classesExt", type: "bytes32" }, { name: "proof", type: "bytes" } ],
+          name: "checkPublic", outputs: [ { name: "okCt", type: "bytes32" }, { name: "missingRequiredCt", type: "bytes32" }, { name: "adviceMaskCt", type: "bytes32" } ], stateMutability: "nonpayable", type: "function"
+        },
+        { anonymous: false, inputs: [ { indexed: true, name: "user", type: "address" }, { indexed: false, name: "okHandle", type: "bytes32" }, { indexed: false, name: "missingRequiredHandle", type: "bytes32" }, { indexed: false, name: "adviceMaskHandle", type: "bytes32" } ], name: "PasswordEvaluated", type: "event" }
+      ];
+
+      // ---------- State ----------
+      let provider, signer, user, relayer, ctr;
+
+      // ---------- Utils ----------
+      const setStatus = (t) => statusEl.textContent = t;
+      const toHex = (u8arr) => Array.from(u8arr).map(b=>b.toString(16).padStart(2,"0")).join("");
+      const classMaskFromChecks = () => (lowerCb.checked?1:0) | (upperCb.checked?2:0) | (digitCb.checked?4:0) | (specCb.checked?8:0);
+      const renderMaskCaps = (mask, el) => {
+        const bits = ["lowercase","UPPERCASE","digits","special"];
+        el.innerHTML = "";
+        bits.forEach((name, i) => {
+          const pill = document.createElement("span");
+          pill.className = "cap";
+          pill.textContent = `${name}${(mask>>i)&1 ? "✓" : "✗"}`;
+          el.appendChild(pill);
+        });
+      };
+      const decodeAdvice = (adviceMask) => {
+        const needLen = (adviceMask & 0x80) !== 0;
+        const miss = adviceMask & 0x0f;
+        const pieces = [];
+        if (needLen) pieces.push("increase length");
+        if (miss & 1) pieces.push("add lowercase");
+        if (miss & 2) pieces.push("add UPPERCASE");
+        if (miss & 4) pieces.push("add digits");
+        if (miss & 8) pieces.push("add special");
+        return pieces.length ? pieces.join(", ") : "looks good";
+      };
+
+      // Auto-compute from password locally
+      function analyzeLocalPassword() {
+        const s = pwdInput.value ?? "";
+        lenInput.value = Math.min(255, s.length);
+        lowerCb.checked = /[a-z]/.test(s);
+        upperCb.checked = /[A-Z]/.test(s);
+        digitCb.checked = /[0-9]/.test(s);
+        specCb.checked  = /[^a-zA-Z0-9]/.test(s);
+      }
+
+      // ---------- Network guard ----------
+      async function ensureSepolia(){
+        const currentHex = await window.ethereum.request({ method:"eth_chainId" });
+        if (BigInt(currentHex) !== SEPOLIA_BIG) {
+          try { await window.ethereum.request({ method:"wallet_switchEthereumChain", params:[{ chainId: SEPOLIA_HEX }] }); }
+          catch (err) {
+            if (err?.code === 4902) {
+              await window.ethereum.request({ method:"wallet_addEthereumChain", params:[{ chainId: SEPOLIA_HEX, chainName:"Sepolia", nativeCurrency:{ name:"SepoliaETH", symbol:"SEP", decimals:18 }, rpcUrls:["https://sepolia.infura.io/v3/"], blockExplorerUrls:["https://sepolia.etherscan.io"] }] });
+            } else { throw err; }
+          }
+        }
+      }
+
+      if (window.ethereum?.on) {
+        window.ethereum.on("chainChanged", () => window.location.reload());
+        window.ethereum.on("accountsChanged", () => window.location.reload());
+      }
+
+      // ---------- Connect ----------
+      async function connect(){
+        connectBtn.classList.add("loading");
+        try{
+          log('connect start');
+          if(!window.ethereum) throw new Error("MetaMask not found");
+          await ensureSepolia();
+          provider = new BrowserProvider(window.ethereum);
+          await provider.send("eth_requestAccounts", []);
+          signer = await provider.getSigner();
+          user = await signer.getAddress();
+          const network = await provider.getNetwork();
+          if (network.chainId !== SEPOLIA_BIG) throw new Error("Please switch to Sepolia");
+          setStatus(`Connected: ${user.slice(0,6)}…${user.slice(-4)}`);
+          connectBtn.textContent = `🔗 Connected: ${user.slice(0,6)}…${user.slice(-4)}`;
+          connectBtn.disabled = true;
+          [pwdInput, showPwd, lenInput, lowerCb, upperCb, digitCb, specCb, btnPrivate, btnPublic].forEach(el=>el.disabled=false);
+
+          // Init SDK & Relayer
+          await initSDK();
+          const kmsCode = await provider.getCode(KMS_ADDRESS);
+          const ctrCode = await provider.getCode(CONTRACT_ADDRESS);
+          if (kmsCode === "0x") throw new Error("KMS address not found");
+          if (ctrCode === "0x") throw new Error("Contract not found");
+          const relayerCfg = { ...SepoliaConfig, network: window.ethereum, relayerUrl: RELAYER_URL, gatewayUrl: GATEWAY_URL, debug:true };
+          relayer = await createInstance(relayerCfg);
+
+          // Contract
+          ctr = new Contract(CONTRACT_ADDRESS, abi, signer);
+
+          // Fetch policy
+          const pol = await ctr.getPolicy();
+          log('policy', pol);
+          polMinEl.textContent = String(pol.minLength ?? pol[0]);
+          const req = Number(pol.requiredMask ?? pol[1]);
+          const rec = Number(pol.recommendedMask ?? pol[2]);
+          renderMaskCaps(req, polReqEl);
+          renderMaskCaps(rec, polRecEl);
+
+          // Local analyzer
+          pwdInput.addEventListener('input', analyzeLocalPassword);
+          showPwd.addEventListener('change', ()=>{ pwdInput.type = showPwd.checked ? 'text' : 'password'; });
+          showPwd.dispatchEvent(new Event('change'));
+          analyzeLocalPassword();
+        } catch(e){
+          console.error(e); setStatus(`❌ ${e.message}`);
+        } finally { connectBtn.classList.remove("loading"); }
+      }
+
+      connectBtn.addEventListener('click', connect);
+
+      // ---------- Encrypt & Call helpers ----------
+      async function encryptLengthAndClasses() {
+        const L = Number(lenInput.value);
+        const C = classMaskFromChecks();
+        if (!Number.isInteger(L) || L < 0 || L > 255) throw new Error("Length must be 0..255");
+        log('encrypt input', { L, C });
+        const buf = relayer.createEncryptedInput(CONTRACT_ADDRESS, user);
+        buf.add8(L);
+        buf.add8(C);
+        const { handles, inputProof } = await buf.encrypt();
+        const hLen = "0x" + toHex(handles[0]);
+        const hCls = "0x" + toHex(handles[1]);
+        const proof = "0x" + toHex(inputProof);
+        log('encrypted handles', { hLen, hCls });
+        return { hLen, hCls, proof, L, C };
+      }
+
+      async function getHandlesFromReceipt(txHash){
+        const receipt = await provider.getTransactionReceipt(txHash);
+        let okH, missH, advH;
+        for (const lg of receipt.logs) {
+          try { const parsed = ctr.interface.parseLog(lg); if (parsed?.name === 'PasswordEvaluated') { okH = parsed.args.okHandle; missH = parsed.args.missingRequiredHandle; advH = parsed.args.adviceMaskHandle; break; } } catch {}
+        }
+        if (!okH || !missH || !advH) throw new Error("PasswordEvaluated event not found");
+        return { okH, missH, advH };
+      }
+
+      function renderOutcome(ok, missMask, adviceMask, L, C){
+        const reqText = [];
+        if (missMask & 1) reqText.push("lowercase");
+        if (missMask & 2) reqText.push("UPPERCASE");
+        if (missMask & 4) reqText.push("digits");
+        if (missMask & 8) reqText.push("special");
+        resultEl.classList.remove('good','bad');
+        if (ok === 1) { resultEl.classList.add('good'); resultEl.textContent = '✅ OK'; }
+        else { resultEl.classList.add('bad'); resultEl.textContent = '❗ Improve'; }
+        const tips = decodeAdvice(adviceMask);
+        explainEl.textContent = (reqText.length? `Missing required: ${reqText.join(', ')}. `: '') + `Advice: ${tips}. (len=${L}, mask=${C})`;
+      }
+
+      // ---------- Private check (userDecrypt) ----------
+      btnPrivate.addEventListener('click', async () => {
+        try{
+          btnPrivate.classList.add('loading'); resultEl.textContent='⏳ Checking (private)…'; explainEl.textContent=''; handlesEl.textContent='';
+          const { hLen, hCls, proof, L, C } = await encryptLengthAndClasses();
+          log('checkPrivate → send', { L, C, hLen, hCls });
+          const tx = await ctr.checkPrivate(hLen, hCls, proof, { gasLimit: 3_000_000 });
+          log('tx sent', tx.hash);
+          await tx.wait();
+          log('tx mined', tx.hash);
+          const { okH, missH, advH } = await getHandlesFromReceipt(tx.hash);
+          log('handles', { okH, missH, advH });
+          handlesEl.textContent = `ok=${okH} \nmissingRequired=${missH} \nadviceMask=${advH}`;
+
+          // EIP-712 signature and userDecrypt
+          const kp = await generateKeypair();
+          const startTs = Math.floor(Date.now()/1000).toString();
+          const days = '7';
+          const eip712 = relayer.createEIP712(kp.publicKey, [CONTRACT_ADDRESS], startTs, days);
+          const sig = await signer.signTypedData(eip712.domain, { UserDecryptRequestVerification: eip712.types.UserDecryptRequestVerification }, eip712.message);
+          const pairs = [ { handle: okH, contractAddress: CONTRACT_ADDRESS }, { handle: missH, contractAddress: CONTRACT_ADDRESS }, { handle: advH, contractAddress: CONTRACT_ADDRESS } ];
+          const out = await relayer.userDecrypt(pairs, kp.privateKey, kp.publicKey, sig.replace('0x',''), [CONTRACT_ADDRESS], await signer.getAddress(), startTs, days);
+
+          const ok = Number(out[okH] ?? out[String(okH)]);
+          const miss = Number(out[missH] ?? out[String(missH)]);
+          const adv = Number(out[advH] ?? out[String(advH)]);
+          log('userDecrypt out', { ok, miss, adv });
+          renderOutcome(ok, miss, adv, L, C);
+        }catch(e){ console.error(e); setStatus(`❌ ${e.message}`); resultEl.textContent=''; }
+        finally{ btnPrivate.classList.remove('loading'); }
+      });
+
+      // ---------- Public check (publicDecrypt) ----------
+      btnPublic.addEventListener('click', async () => {
+        try{
+          btnPublic.classList.add('loading'); resultEl.textContent='⏳ Checking (public)…'; explainEl.textContent=''; handlesEl.textContent='';
+          const { hLen, hCls, proof, L, C } = await encryptLengthAndClasses();
+          log('checkPublic → send', { L, C, hLen, hCls });
+          const tx = await ctr.checkPublic(hLen, hCls, proof, { gasLimit: 3_000_000 });
+          log('tx sent', tx.hash);
+          await tx.wait();
+          log('tx mined', tx.hash);
+          const { okH, missH, advH } = await getHandlesFromReceipt(tx.hash);
+          log('handles', { okH, missH, advH });
+          handlesEl.textContent = `ok=${okH} 
+missingRequired=${missH} 
+adviceMask=${advH}`;
+
+          const values = await relayer.publicDecrypt([okH, missH, advH]);
+          const ok = Number(values[0]);
+          const miss = Number(values[1]);
+          const adv = Number(values[2]);
+          log('publicDecrypt out', { ok, miss, adv });
+          renderOutcome(ok, miss, adv, L, C);
+        }catch(e){ console.error(e); setStatus(`❌ ${e.message}`); resultEl.textContent=''; }
+        finally{ btnPublic.classList.remove('loading'); }
+      });
+    </script>
+  </body>
+</html>
